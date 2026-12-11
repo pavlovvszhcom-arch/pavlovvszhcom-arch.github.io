@@ -1,0 +1,38 @@
+name: Автообновление МЖД9 из PlanRadar
+
+on:
+  schedule:
+    # Время в UTC. По местному (UTC+4): 7:30, 12:30, 15:30 каждый день
+    - cron: '30 3 * * *'
+    - cron: '30 8 * * *'
+    - cron: '30 11 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mzhd9-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Данные из PlanRadar
+        run: node .github/scripts/update-mzhd9.mjs
+        env:
+          PLANRADAR_API_KEY: ${{ secrets.PLANRADAR_API_KEY }}
+      - name: Публикация
+        run: |
+          if git diff --quiet; then echo "Без изменений"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add centropolis/index.html
+          git commit -m "Автообновление из PlanRadar $(TZ=Etc/GMT-4 date +'%d.%m.%Y %H:%M')"
+          git push
