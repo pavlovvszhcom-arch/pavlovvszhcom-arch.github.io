@@ -247,6 +247,7 @@ footer{color:rgba(255,255,255,.75);font-size:13px;padding:22px 0 28px;display:fl
   <a href="#sekcii" data-p="sekcii">Секции</a>
   <a href="#kvartiry" data-p="kvartiry">Квартиры</a>
   <a href="#bystro" data-p="bystro">Быстрая сдача</a>
+  <a href="#gotovo" data-p="gotovo">Готовность</a>
   <a href="#podryadchikam" data-p="podryadchikam">Подрядчикам</a>
   <a href="#statistika" data-p="statistika">Статистика</a>
 </div></nav>
@@ -352,12 +353,12 @@ footer{color:rgba(255,255,255,.75);font-size:13px;padding:22px 0 28px;display:fl
 
 <!-- ГОТОВНОСТЬ -->
 <div class="page" id="pg-gotovo"><div class="wrap inner">
-  <div class="ptitle"><h2>Выставлено в готовность</h2><p>Квартиры, кладовые и коммерческие помещения со статусом «Готово к сдаче» в 1С · замечания — PlanRadar на <span class="dt"></span></p></div>
+  <div class="ptitle"><h2>Выставлено в готовность</h2><p>Квартиры, кладовые и коммерческие помещения со статусом «Готово к передаче» в PlanRadar на <span class="dt"></span></p></div>
   <div class="gkpis" id="gKpis"></div>
   <div class="panel">
     <div class="filters"><select id="gKind"><option value="">Все помещения</option><option value="a">Квартиры</option><option value="k">Кладовые</option><option value="c">Коммерческие</option></select><select id="gSec"><option value="">Все секции</option><option value="1">Секция 1</option><option value="2">Секция 2</option><option value="3">Секция 3</option><option value="4">Секция 4</option></select><span class="fsum" id="gSum"></span></div>
-    <div class="tbl"><table class="gtbl"><thead><tr><th>№ п/п</th><th>Помещение</th><th>Секция</th><th>Дата готовности (1С)</th><th>Дата обхода</th><th>Статус в PlanRadar</th></tr></thead><tbody id="gTb"></tbody></table></div>
-    <p class="hint gnote">Список и даты — из 1С (ERP Симбирск, «Реестр помещений», колонка «Дата готовности кв. к передаче (ТехНад)»). Последняя колонка — статус обхода этого помещения в реестре ОН PlanRadar: если там не «Готово», статусы стоит сверить.</p>
+    <div class="tbl"><table class="gtbl"><thead><tr><th>№ п/п</th><th>Помещение</th><th>Секция</th><th>Плановый обход</th><th>Фактический обход</th><th>Статус в PlanRadar</th></tr></thead><tbody id="gTb"></tbody></table></div>
+    <p class="hint gnote">Список — по статусу обхода «Готово к передаче» в реестре ОН PlanRadar, обновляется вместе с сайтом. Прочерк в колонке «Фактический обход» — дата в PlanRadar не заполнена.</p>
   </div>
   <footer><span>Ведущий инженер СК: Савин Александр Олегович</span><span>Сайт строительного контроля · ЖК «Светлые кварталы», МЖД №3</span></footer>
 </div></div>
@@ -539,7 +540,7 @@ function render(){
 $("reset").onclick=()=>{$("fSec").value="";$("fShow").value="open";$("fPast").checked=false;$("fq").value="";render();};
 
 /* страницы: #home, #sekcii, #kvartiry, #s1…#s5 (сразу квартиры секции) */
-const BG={home:"bgHome",sekcii:"bgSec",kvartiry:"bgApt",podryadchikam:"bgInfo",statistika:"bgStat",bystro:"bgFast"};
+const BG={home:"bgHome",sekcii:"bgSec",kvartiry:"bgApt",podryadchikam:"bgInfo",statistika:"bgStat",bystro:"bgFast",gotovo:"bgFast"};
 function show(p){
   document.querySelectorAll(".page").forEach(e=>e.classList.toggle("on",e.id==="pg-"+p));
   document.querySelectorAll("nav a").forEach(e=>e.classList.toggle("on",e.dataset.p===p));
@@ -551,14 +552,14 @@ function go(p){ if(location.hash!=="#"+p) location.hash=p; else route(); }
 function gRender(){
   const df=d=>d?d.split("-").reverse().join("."):"—";
   const src={a:A,k:O.k,c:O.c}, nmf={a:n=>"Квартира №"+pad(n),k:n=>"Кладовая №"+n,c:n=>"Коммерческое помещение №"+n};
-  const L=[];["a","k","c"].forEach(t=>Object.entries(G1C[t]).forEach(([n,d])=>{n=+n;const x=src[t].find(y=>y.n===n)||{};L.push({t,n,nm:nmf[t](n),s:x.s,gd:d,f:x.f,pr:x.st,u:x.u||0});}));
+  const L=[];["a","k","c"].forEach(t=>src[t].filter(x=>x.st==="g").forEach(x=>L.push({t,n:x.n,nm:nmf[t](x.n),s:x.s,p:x.p,f:x.f,pr:x.st,u:x.u||0})));
   const cnt=t=>L.filter(x=>x.t===t).length, tot=t=>src[t].length;
   $("gKpis").innerHTML=[["a","Квартиры"],["k","Кладовые"],["c","Коммерческие"]].map(([t,l])=>`<div class="gk"><b>${cnt(t)}</b><span>${l}</span><small>из ${tot(t)} · ${Math.round(cnt(t)/tot(t)*100)}%</small></div>`).join("")+`<div class="gk tot"><b>${L.length}</b><span>Всего в готовности</span><small>из ${A.length+O.k.length+O.c.length} помещений</small></div>`;
   const k=$("gKind").value,s=$("gSec").value;
-  const F=L.filter(x=>(!k||x.t===k)&&(!s||x.s==s)).sort((a,b)=>b.gd.localeCompare(a.gd)||a.t.localeCompare(b.t)||a.n-b.n);
-  $("gSum").innerHTML=`Помещений: <b>${F.length}</b> · по 1С на ${df(G1C.on)}`;
-  const pr=x=>x.pr==="g"?`<span class="st st-g">Готово</span>`:`<span class="st st-x">${x.pr==="n"?"Обход не выполнен":"Не готово"}</span>${x.u?` <small>неустр. ${x.u}</small>`:""}`;
-  $("gTb").innerHTML=F.map((x,i)=>`<tr><td class="n">${i+1}</td><td><b>${x.nm}</b></td><td>${x.s||"—"}</td><td><b>${df(x.gd)}</b></td><td>${df(x.f)}</td><td>${pr(x)}</td></tr>`).join("")||`<tr><td colspan="6" class="empty">Таких помещений пока нет.</td></tr>`;
+  const F=L.filter(x=>(!k||x.t===k)&&(!s||x.s==s)).sort((a,b)=>(b.f||"").localeCompare(a.f||"")||a.t.localeCompare(b.t)||a.n-b.n);
+  $("gSum").innerHTML=`Помещений: <b>${F.length}</b> · PlanRadar на ${df(REPORT_DATE)}`;
+  const pr=x=>x.pr==="g"?`<span class="st st-g">Готово</span>${x.u?` <small>неустр. ${x.u}</small>`:""}`:`<span class="st st-x">${x.pr==="n"?"Обход не выполнен":"Не готово"}</span>${x.u?` <small>неустр. ${x.u}</small>`:""}`;
+  $("gTb").innerHTML=F.map((x,i)=>`<tr><td class="n">${i+1}</td><td><b>${x.nm}</b></td><td>${x.s||"—"}</td><td>${df(x.p)}</td><td>${df(x.f)}</td><td>${pr(x)}</td></tr>`).join("")||`<tr><td colspan="6" class="empty">Таких помещений пока нет.</td></tr>`;
 }
 function route(){
   const h=location.hash.slice(1), m=h.match(/^s([1-4])$/);
